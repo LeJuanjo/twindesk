@@ -37,6 +37,8 @@ Run from the project folder: `enable`. Look at the project first, because it may
 
 After a successful `enable`, the project folder holds `TWINDESK-SETUP.md` (committed, written only if absent): a paste-ready prompt for Claude Code on the other computer that installs twindesk if needed, clones the project and checks the first pull. Tell the user it exists and that they can also open it on github.com from the other computer.
 
+**Then save it as an artifact** so the user can open it on the other computer (artifacts are private to their account): read `TWINDESK-SETUP.md`, take the text after the `---` line as PROMPT, HTML-escape it, fill `{{NAME}}` (project folder name) and `{{PROMPT}}` in `assets/setup-artifact.html`, and publish it with the artifact tools (call the artifacts `guide` first), title `twindesk: finish <name> on the other computer`. If the project already has such an artifact, publish a new version instead of a second one. Give the user the link. Do this only when `enable` succeeded.
+
 Then relay the printed "On your other machine run: ..." line: that clone is all the second machine needs, because the marker file turns sync on there.
 
 If the project lives inside the Google Drive folder, stop and tell the user to move it: git repos must not live inside Drive. The Drive folder for a project (`ProjectSync/<repo>`) is created only if the project has a file over the size limit; never create Drive folders otherwise.
