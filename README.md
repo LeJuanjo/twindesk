@@ -60,3 +60,7 @@ In a project, say "set up sync for this project". Claude runs `enable`, which cr
 python3 -m venv .venv && .venv/bin/pip install pytest
 .venv/bin/pytest
 ```
+
+## License
+
+[MIT](LICENSE)
