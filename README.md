@@ -1,6 +1,6 @@
-# sync-project
+# twindesk
 
-A [Claude Code](https://claude.com/claude-code) skill that keeps your projects in sync between two computers (for example a Mac and a Windows PC) **automatically**. Set it up once, then forget it: no commands in daily use.
+**Twin desks: your desktop and your laptop, one workspace.** A [Claude Code](https://claude.com/claude-code) skill that keeps your projects in sync between two computers (for example a Mac and a Windows PC) **automatically**. Set it up once, then forget it: no commands in daily use.
 
 - Normal files travel through a **private GitHub repo** per project.
 - Files over 50 MB travel through a **Google Drive folder**, created only for projects that need it.
@@ -23,22 +23,22 @@ Needs: git, Python 3.9+, [GitHub CLI](https://cli.github.com/) (`gh auth login`)
 
 **The easy way**: open Claude Code and say
 
-> Install the skill from github.com/LeJuanjo/sync-project
+> Install the skill from github.com/LeJuanjo/twindesk
 
 **By hand**:
 
 ```bash
-git clone https://github.com/LeJuanjo/sync-project ~/.claude/skills/sync-project
-python3 ~/.claude/skills/sync-project/install.py
+git clone https://github.com/LeJuanjo/twindesk ~/.claude/skills/twindesk
+python3 ~/.claude/skills/twindesk/install.py
 ```
 
-On Windows (PowerShell): clone to `$env:USERPROFILE\.claude\skills\sync-project` and run `python install.py` (or `py -3 install.py`) from there.
+On Windows (PowerShell): clone to `$env:USERPROFILE\.claude\skills\twindesk` and run `python install.py` (or `py -3 install.py`) from there.
 
 `install.py` adds the two hooks to `~/.claude/settings.json` (your other hooks are kept and a backup is saved) and looks for your Google Drive folder (`--drive-root "<path to My Drive>"` if it can't find it). It is safe to run again. It changes nothing in any project.
 
 ### Instructions for Claude
 
-1. Clone `https://github.com/LeJuanjo/sync-project` to `~/.claude/skills/sync-project` (Windows: `%USERPROFILE%\.claude\skills\sync-project`). If the folder exists and is this repo, run `git pull --ff-only` there instead. If it exists and is something else, stop and tell the user.
+1. Clone `https://github.com/LeJuanjo/twindesk` to `~/.claude/skills/twindesk` (Windows: `%USERPROFILE%\.claude\skills\twindesk`). If the folder exists and is this repo, run `git pull --ff-only` there instead. If it exists and is something else, stop and tell the user.
 2. Tell the user in one line: the installer adds two hooks to `~/.claude/settings.json` (backup saved, other hooks kept). Then run `python3 install.py` from the clone (`python` or `py -3` on Windows).
 3. Read the output (`OK` / `WARN` lines; exit code 1 is a problem, e.g. `settings.json` is not valid JSON: show the message, never overwrite the file). If it could not find Google Drive, ask where "My Drive" is and re-run with `--drive-root "<path>"`.
 4. Tell the user to start a new Claude Code session. Do **not** enable sync on any project unless asked.

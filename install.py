@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the sync-project skill on this machine, in one step.
+"""Install the twindesk skill on this machine, in one step.
 
     python install.py                      # put the skill in place, install the sync hooks, find Google Drive
     python install.py --drive-root PATH    # say where "My Drive" is
@@ -18,7 +18,7 @@ from pathlib import Path
 from typing import Optional
 
 REPO = Path(__file__).resolve().parent
-SKILL_NAME = "sync-project"
+SKILL_NAME = "twindesk"
 
 
 def link_skill(src: Path, dest: Path) -> str:

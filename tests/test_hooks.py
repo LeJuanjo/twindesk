@@ -5,7 +5,7 @@ import pytest
 from syncproject import hooks
 
 PY = "/usr/bin/python3"
-SCRIPT = "/skills/sync-project/scripts/sync_project.py"
+SCRIPT = "/skills/twindesk/scripts/sync_project.py"
 
 
 def load(p):

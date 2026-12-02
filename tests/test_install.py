@@ -71,7 +71,7 @@ def test_main_links_skill_and_installs_hooks(env, capsys):
     drive = env / "My Drive"
     drive.mkdir()
     assert install.main(["--skills-dir", str(skills), "--drive-root", str(drive)]) == 0
-    assert (skills / "sync-project").samefile(REPO)
+    assert (skills / "twindesk").samefile(REPO)
     settings = json.loads((env / "settings.json").read_text())
     cmd = settings["hooks"]["Stop"][0]["hooks"][0]["command"]
     assert str(REPO / "scripts" / "sync_project.py") in cmd

@@ -1,9 +1,9 @@
 ---
-name: sync-project
+name: twindesk
 description: Use when the user wants a project kept in sync between their Mac and Windows PC automatically. Triggers - "set up sync", "sync this project between my PC and Mac", "enable sync for this project", "install the sync hooks", "why didn't it sync", "check the sync log", "project-sync" alert lines at session start.
 ---
 
-# sync-project
+# twindesk
 
 Keeps projects identical between the user's Mac and Windows PC with **no commands in daily use**. Once set up, user-level hooks do the work:
 
@@ -15,7 +15,7 @@ Hooks only act in projects that contain a `.claude-sync` marker file, so they ar
 Run the tool as (use `python` instead of `python3` on Windows):
 
 ```bash
-python3 ~/.claude/skills/sync-project/scripts/sync_project.py <install|enable>
+python3 ~/.claude/skills/twindesk/scripts/sync_project.py <install|enable>
 ```
 
 ## One-time setup per machine: `install`
