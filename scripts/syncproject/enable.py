@@ -1,0 +1,144 @@
+"""One-time per-project setup: repo, marker, ignore rules, first push."""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from pathlib import Path
+from typing import Optional, Tuple
+
+from . import autosync, config, gitops, marker
+
+JUNK_DIRS = ("node_modules/", ".venv/", "venv/")  # never worth syncing; ignored when present
+
+
+def gh_create_remote(project: Path) -> bool:
+    r = subprocess.run(
+        ["gh", "repo", "create", Path(project).name, "--private", "--source", str(project), "--remote", "origin"],
+        capture_output=True,
+        text=True,
+    )
+    return r.returncode == 0
+
+
+def gh_identity() -> Optional[Tuple[str, str]]:
+    """(name, GitHub noreply email) for the signed-in `gh` user, or None."""
+    try:
+        r = subprocess.run(["gh", "api", "user"], capture_output=True, text=True)
+        if r.returncode != 0:
+            return None
+        d = json.loads(r.stdout)
+        return (d.get("name") or d["login"], f"{d['id']}+{d['login']}@users.noreply.github.com")
+    except (OSError, ValueError, KeyError):
+        return None
+
+
+def github_slug(url: str) -> Optional[str]:
+    """`owner/repo` for a GitHub URL, else None."""
+    m = re.search(r"github\.com[:/]+([^/]+)/([^/]+?)(?:\.git)?/?$", url)
+    return f"{m.group(1)}/{m.group(2)}" if m else None
+
+
+def gh_visibility(url: str) -> Optional[str]:
+    """PUBLIC / PRIVATE / INTERNAL for a GitHub remote, or None when unknown."""
+    slug = github_slug(url)
+    if not slug:
+        return None
+    try:
+        r = subprocess.run(
+            ["gh", "repo", "view", slug, "--json", "visibility", "-q", ".visibility"],
+            capture_output=True, text=True,
+        )
+    except OSError:
+        return None
+    return r.stdout.strip() or None if r.returncode == 0 else None
+
+
+def gh_existing_repo_url(project: Path) -> Optional[str]:
+    """URL of a repo named like the project folder on the signed-in GitHub account, if there is one."""
+    try:
+        login = subprocess.run(["gh", "api", "user", "-q", ".login"], capture_output=True, text=True)
+        if login.returncode != 0 or not login.stdout.strip():
+            return None
+        r = subprocess.run(
+            ["gh", "repo", "view", f"{login.stdout.strip()}/{Path(project).name}", "--json", "url", "-q", ".url"],
+            capture_output=True, text=True,
+        )
+    except OSError:
+        return None
+    return r.stdout.strip() + ".git" if r.returncode == 0 and r.stdout.strip() else None
+
+
+def clone_command(url: str) -> str:
+    m = re.search(r"github\.com[:/]+([^/]+)/([^/]+?)(?:\.git)?/?$", url)
+    return f"gh repo clone {m.group(1)}/{m.group(2)}" if m else f"git clone {url}"
+
+
+def _is_repo_root(project: Path) -> bool:
+    r = gitops.git(project, "rev-parse", "--show-toplevel")
+    return r.returncode == 0 and Path(r.stdout.strip()).resolve() == project.resolve()
+
+
+def _ensure_ignore_patterns(project: Path) -> None:
+    path = project / ".gitignore"
+    lines = path.read_text(encoding="utf-8").splitlines() if path.exists() else []
+    junk = [d for d in JUNK_DIRS if (project / d.rstrip("/")).is_dir()]
+    missing = [p for p in (*gitops.SECRET_PATTERNS, *junk) if p not in lines]
+    if missing:
+        path.write_text("\n".join(lines + missing) + "\n", encoding="utf-8")
+
+
+def _ensure_identity(project: Path) -> None:
+    if gitops.git(project, "config", "user.email").stdout.strip():
+        return
+    ident = gh_identity()
+    if ident:
+        gitops.git(project, "config", "--local", "user.name", ident[0])
+        gitops.git(project, "config", "--local", "user.email", ident[1])
+
+
+def enable(project: Path, create_repo: bool = False, use_existing: bool = False,
+           allow_public: bool = False) -> list:
+    project = Path(project)
+    lines = []
+    if not _is_repo_root(project):
+        subprocess.run(["git", "init", "-q", "-b", "main"], cwd=project, check=True)
+        lines.append("Created a git repository.")
+    _ensure_ignore_patterns(project)
+    _ensure_identity(project)
+
+    if not gitops.has_origin(project):
+        existing = gh_existing_repo_url(project) if (create_repo or use_existing) else None
+        if use_existing:
+            if not existing:
+                return lines + [f"No repo named {project.name} found on your GitHub account."]
+            gitops.git(project, "remote", "add", "origin", existing)
+            lines.append(f"Connected to your existing repo {existing}.")
+        elif create_repo:
+            if existing:
+                return lines + [
+                    f"A repo named {project.name} already exists on your GitHub ({existing}). "
+                    "If it is this project, re-run with --use-existing to connect to it "
+                    "(your files get merged on top of what is there). Otherwise rename the folder."
+                ]
+            if not gh_create_remote(project):
+                return lines + ["Could not create the GitHub repo. Is `gh` installed and signed in (gh auth login)?"]
+            lines.append("Created a private GitHub repo.")
+        else:
+            return lines + [
+                "No GitHub repo yet. Re-run with --create-repo to create a private one, "
+                "or --use-existing to connect to one that already exists."
+            ]
+
+    url = gitops.git(project, "remote", "get-url", "origin").stdout.strip()
+    if not allow_public and gh_visibility(url) == "PUBLIC":
+        return lines + [
+            f"{url} is a PUBLIC repo; automatic sync would publish every change. "
+            "Re-run with --allow-public if that is what you want."
+        ]
+    if not marker.is_enabled(project):
+        marker.write(project)
+    alerts = autosync.push(project, config.load())
+    lines += alerts or ["Synced. From now on it syncs automatically."]
+    lines.append(f"On your other machine run: {clone_command(url)}")
+    return lines
