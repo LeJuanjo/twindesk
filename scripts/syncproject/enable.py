@@ -74,6 +74,34 @@ def clone_command(url: str) -> str:
     return f"gh repo clone {m.group(1)}/{m.group(2)}" if m else f"git clone {url}"
 
 
+SETUP_FILE = "TWINDESK-SETUP.md"
+
+
+def setup_instructions(url: str, name: str) -> str:
+    """Text for the other computer: how to finish the sync there. Meant to be copied into Claude Code."""
+    return f"""# Finish the sync of {name} on your other computer
+
+This project syncs automatically with twindesk (https://github.com/LeJuanjo/twindesk).
+On the other computer, open Claude Code, paste everything under the line below and send it.
+
+---
+
+Set up the project "{name}" on this computer so it keeps syncing with my other computer.
+
+1. If the twindesk skill is not installed yet (no ~/.claude/skills/twindesk folder), install it from github.com/LeJuanjo/twindesk by following the "Instructions for Claude" section of its README. Check that git, gh (signed in), Python 3.9+ and Google Drive for desktop are present, and tell me what is missing instead of guessing.
+2. Ask me which folder my projects live in, then clone it there, unless a folder named {name} already exists: `{clone_command(url)}`
+3. From inside the project folder, run the twindesk pull once and check that the end of the log (~/.claude/scripts/project-sync.log on Mac, %USERPROFILE%\\.claude\\scripts\\project-sync.log on Windows) says "[pull] ok".
+4. If the project has files over 50 MB, tell me whether they arrived through Google Drive or are still syncing.
+5. Tell me what you did. Do not create or delete GitHub repos.
+"""
+
+
+def _write_setup_file(project: Path, url: str) -> None:
+    path = project / SETUP_FILE
+    if not path.exists():
+        path.write_text(setup_instructions(url, project.name), encoding="utf-8")
+
+
 def _is_repo_root(project: Path) -> bool:
     r = gitops.git(project, "rev-parse", "--show-toplevel")
     return r.returncode == 0 and Path(r.stdout.strip()).resolve() == project.resolve()
@@ -138,7 +166,9 @@ def enable(project: Path, create_repo: bool = False, use_existing: bool = False,
         ]
     if not marker.is_enabled(project):
         marker.write(project)
+    _write_setup_file(project, url)
     alerts = autosync.push(project, config.load())
     lines += alerts or ["Synced. From now on it syncs automatically."]
     lines.append(f"On your other machine run: {clone_command(url)}")
+    lines.append(f"Or paste the prompt in {SETUP_FILE} (in the project folder) into Claude Code there.")
     return lines

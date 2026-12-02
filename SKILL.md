@@ -35,6 +35,8 @@ Run from the project folder: `enable`. Look at the project first, because it may
 - **No remote, but a repo with that name already exists on their GitHub**: `enable --create-repo` stops and says so instead of failing. Ask whether it is the same project; if yes, re-run with `--use-existing` (connects the folder to it and merges the folder's files on top; if the same file differs on both sides it stops with a conflict alert and pushes nothing). If it is a different project, ask them to rename the folder.
 - **The repo is PUBLIC**: `enable` refuses, because every turn would publish changes. Only re-run with `--allow-public` if the user explicitly says so.
 
+After a successful `enable`, the project folder holds `TWINDESK-SETUP.md` (committed, written only if absent): a paste-ready prompt for Claude Code on the other computer that installs twindesk if needed, clones the project and checks the first pull. Tell the user it exists and that they can also open it on github.com from the other computer.
+
 Then relay the printed "On your other machine run: ..." line: that clone is all the second machine needs, because the marker file turns sync on there.
 
 If the project lives inside the Google Drive folder, stop and tell the user to move it: git repos must not live inside Drive. The Drive folder for a project (`ProjectSync/<repo>`) is created only if the project has a file over the size limit; never create Drive folders otherwise.

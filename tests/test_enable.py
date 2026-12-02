@@ -203,3 +203,25 @@ def test_enable_allows_public_repo_with_flag(clone, monkeypatch):
 ])
 def test_github_slug(url, expected):
     assert enable.github_slug(url) == expected
+
+
+def test_enable_writes_setup_file_for_the_other_computer_and_pushes_it(clone, origin):
+    a = clone("a")
+    enable.enable(a)
+    text = (a / "TWINDESK-SETUP.md").read_text()
+    assert str(origin) in text or "git clone" in text
+    assert "github.com/LeJuanjo/twindesk" in text
+    assert "TWINDESK-SETUP.md" in run(origin, "ls-tree", "-r", "--name-only", "main").splitlines()
+
+
+def test_setup_file_uses_gh_clone_for_github_urls(tmp_path):
+    text = enable.setup_instructions("https://github.com/me/proj.git", "proj")
+    assert "gh repo clone me/proj" in text
+    assert "proj" in text
+
+
+def test_enable_does_not_overwrite_an_existing_setup_file(clone):
+    a = clone("a")
+    (a / "TWINDESK-SETUP.md").write_text("my own notes\n")
+    enable.enable(a)
+    assert (a / "TWINDESK-SETUP.md").read_text() == "my own notes\n"
