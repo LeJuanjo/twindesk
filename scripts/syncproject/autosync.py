@@ -178,6 +178,8 @@ def _copy_big_files_to_drive(project: Path, cfg: dict):
 def _push(project: Path, cfg: dict) -> list:
     if not _active(project):
         return []
+    if not marker.read(project)["auto_commit"]:
+        return []  # pull-only project: the user commits and pushes by hand
     branch = gitops.current_branch(project)
     if not branch:
         return ["HEAD is detached; sync skipped. Check out a branch."]

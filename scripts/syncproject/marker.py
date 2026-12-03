@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 
 MARKER = ".claude-sync"
-DEFAULTS = {"large_file_mb": 50}
+DEFAULTS = {"large_file_mb": 50, "auto_commit": True}
 
 
 def is_enabled(project: Path) -> bool:
@@ -23,9 +23,10 @@ def read(project: Path) -> dict:
     return data
 
 
-def write(project: Path, large_file_mb: int = 50) -> None:
+def write(project: Path, large_file_mb: int = 50, auto_commit: bool = True) -> None:
     (Path(project) / MARKER).write_text(
-        json.dumps({"large_file_mb": large_file_mb}, indent=2) + "\n", encoding="utf-8"
+        json.dumps({"large_file_mb": large_file_mb, "auto_commit": auto_commit}, indent=2) + "\n",
+        encoding="utf-8",
     )
 
 

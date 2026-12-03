@@ -126,7 +126,7 @@ def _ensure_identity(project: Path) -> None:
 
 
 def enable(project: Path, create_repo: bool = False, use_existing: bool = False,
-           allow_public: bool = False) -> list:
+           allow_public: bool = False, auto_commit: bool = True) -> list:
     project = Path(project)
     lines = []
     if not _is_repo_root(project):
@@ -165,10 +165,15 @@ def enable(project: Path, create_repo: bool = False, use_existing: bool = False,
             "Re-run with --allow-public if that is what you want."
         ]
     if not marker.is_enabled(project):
-        marker.write(project)
+        marker.write(project, auto_commit=auto_commit)
     _write_setup_file(project, url)
-    alerts = autosync.push(project, config.load())
-    lines += alerts or ["Synced. From now on it syncs automatically."]
+    if marker.read(project)["auto_commit"]:
+        alerts = autosync.push(project, config.load())
+        lines += alerts or ["Synced. From now on it syncs automatically."]
+    else:
+        alerts = autosync.pull(project, config.load())
+        lines += alerts or ["Pull-only sync is on: this machine pulls at every session start and never commits or pushes by itself."]
+        lines.append("Commit and push .claude-sync (and .gitignore, TWINDESK-SETUP.md) yourself so the other machine picks the project up.")
     lines.append(f"On your other machine run: {clone_command(url)}")
     lines.append(f"Or paste the prompt in {SETUP_FILE} (in the project folder) into Claude Code there.")
     return lines

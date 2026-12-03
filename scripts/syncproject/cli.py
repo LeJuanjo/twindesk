@@ -75,6 +75,8 @@ def main(argv: list) -> int:
     parser.add_argument("--create-repo", action="store_true")
     parser.add_argument("--use-existing", action="store_true")
     parser.add_argument("--allow-public", action="store_true")
+    parser.add_argument("--no-auto-commit", action="store_true",
+                        help="pull-only: never commit or push automatically")
     args = parser.parse_args(argv)
     if args.command in ("pull", "push"):
         return run_hook(args.command, args)
@@ -85,6 +87,7 @@ def main(argv: list) -> int:
     if args.command == "install":
         return cmd_install()
     for line in enable.enable(project_dir(args), create_repo=args.create_repo,
-                              use_existing=args.use_existing, allow_public=args.allow_public):
+                              use_existing=args.use_existing, allow_public=args.allow_public,
+                              auto_commit=not args.no_auto_commit):
         print(line)
     return 0

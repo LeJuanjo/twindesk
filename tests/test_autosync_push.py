@@ -177,3 +177,16 @@ def test_drive_folders_are_created_only_when_a_project_has_big_files(clone, cfg)
     big(a)
     autosync.push(a, cfg)
     assert (Path(cfg["drive_root"]) / "ProjectSync" / "origin").is_dir()
+
+
+def test_push_noop_when_auto_commit_off(clone, origin, cfg):
+    a = clone("a")
+    marker.write(a, large_file_mb=1, auto_commit=False)
+    run(a, "add", "-A")
+    run(a, "commit", "-q", "-m", "enable pull-only sync")
+    run(a, "push", "-q")
+    (a / "f.txt").write_text("f")
+    before = count(a)
+    assert autosync.push(a, cfg) == []
+    assert count(a) == before and "f.txt" not in tree(origin)
+    assert "f.txt" in run(a, "status", "--porcelain")

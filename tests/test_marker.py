@@ -33,3 +33,10 @@ def test_find_root_returns_start_when_no_marker(tmp_path):
     sub = tmp_path / "a"
     sub.mkdir()
     assert marker.find_root(sub) == sub
+
+
+def test_auto_commit_defaults_on_and_roundtrips(tmp_path):
+    (tmp_path / ".claude-sync").write_text("{}")
+    assert marker.read(tmp_path)["auto_commit"] is True
+    marker.write(tmp_path, auto_commit=False)
+    assert marker.read(tmp_path)["auto_commit"] is False

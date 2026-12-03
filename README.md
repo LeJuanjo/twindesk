@@ -45,7 +45,7 @@ On Windows (PowerShell): clone to `$env:USERPROFILE\.claude\skills\twindesk` and
 
 ## Use
 
-In a project, say "set up sync for this project". Claude runs `enable`, which creates a private GitHub repo (it asks first), writes the marker file and does the first push. It also handles a folder that already has a repo, and refuses a public repo unless you pass `--allow-public`. Then it tells you the one command to run on your other machine (`gh repo clone <owner>/<repo>`).
+In a project, say "set up sync for this project". Claude first asks whether the project should auto-commit and push after every turn or only auto-pull (pull-only uses `enable --no-auto-commit`; you commit by hand). Then it runs `enable`, which creates a private GitHub repo (it asks first), writes the marker file and does the first push. It also handles a folder that already has a repo, and refuses a public repo unless you pass `--allow-public`. Then it tells you the one command to run on your other machine (`gh repo clone <owner>/<repo>`).
 
 ## Limits
 

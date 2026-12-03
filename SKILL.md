@@ -8,7 +8,7 @@ description: Use when the user wants a project kept in sync between their Mac an
 Keeps projects identical between the user's Mac and Windows PC with **no commands in daily use**. Once set up, user-level hooks do the work:
 
 - **Session start** → pull the latest from the project's private GitHub repo, and copy big files back from Google Drive.
-- **After every turn** → commit, rebase, push; files over 50 MB are copied to a Google Drive folder and kept out of git.
+- **After every turn** → commit, rebase, push; files over 50 MB are copied to a Google Drive folder and kept out of git. This part is optional per project (see "Auto-commit or pull-only" below).
 
 Hooks only act in projects that contain a `.claude-sync` marker file, so they are harmless everywhere else.
 
@@ -28,9 +28,14 @@ Do not run `install` unless the user asked for sync to be set up: it edits their
 
 ## One-time setup per project: `enable`
 
-Run from the project folder: `enable`. Look at the project first, because it may already have a repo:
+**Always ask first: "Should this project also auto-commit and push after every turn, or only auto-pull?"** Never assume. Do not run `enable` until the user has answered.
 
-- **Already a git repo with a remote (`origin`)**: `enable` just uses it; never create another. Run `git status --short` first and tell the user what the first sync will commit (all uncommitted changes), and that every later turn commits and pushes to the current branch. If the project already has its own sync mechanism (its own Claude hooks, a scheduled job, another sync tool), stop and ask: both would run.
+- **Auto-commit and push** (the default): run `enable` as described below.
+- **Pull-only**: add `--no-auto-commit` to `enable`. This machine then pulls at every session start but never commits or pushes by itself; the user commits and pushes by hand. The choice is stored in the committed `.claude-sync` marker (`"auto_commit": false`), so the other machine follows it too. Pull-only `enable` commits nothing, so tell the user to commit and push `.claude-sync` (plus `.gitignore` and `TWINDESK-SETUP.md`) themselves, or the other machine will not see the project. Changing the choice later: edit `auto_commit` in `.claude-sync` and commit it.
+
+Run from the project folder: `enable` (with `--no-auto-commit` for pull-only). Look at the project first, because it may already have a repo:
+
+- **Already a git repo with a remote (`origin`)**: `enable` just uses it; never create another. In auto-commit mode, run `git status --short` first and tell the user what the first sync will commit (all uncommitted changes), and that every later turn commits and pushes to the current branch. If the project already has its own sync mechanism (its own Claude hooks, a scheduled job, another sync tool), stop and ask: both would run.
 - **No remote, and no repo of that name on GitHub**: `enable` says so; **ask the user before** re-running with `--create-repo` (creates a private repo named after the folder).
 - **No remote, but a repo with that name already exists on their GitHub**: `enable --create-repo` stops and says so instead of failing. Ask whether it is the same project; if yes, re-run with `--use-existing` (connects the folder to it and merges the folder's files on top; if the same file differs on both sides it stops with a conflict alert and pushes nothing). If it is a different project, ask them to rename the folder.
 - **The repo is PUBLIC**: `enable` refuses, because every turn would publish changes. Only re-run with `--allow-public` if the user explicitly says so.
